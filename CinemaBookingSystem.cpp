@@ -264,6 +264,126 @@ public:
   }
 };
 
+class SessionManager
+{
+private:
+  Session* sessions;
+  int sessionCount;
+  int capacity;
+
+  void resize()
+  {
+    int newCapacity = capacity * 2;
+    Session* newSessions = new Session[newCapacity];
+
+    for (int i = 0; i < sessionCount; i++)
+    {
+      newSessions[i] = sessions[i];
+    }
+
+    delete [] sessions;
+
+    sessions = newSessions;
+    capacity = newCapacity;
+  }
+public:
+  SessionManager() : sessions(new Session[2]), sessionCount(0), capacity(2)
+  {}
+
+  ~SessionManager()
+  {
+    delete [] sessions;
+  }
+
+  Session* findSession(int id)
+  {
+    for (int i = 0; i < sessionCount; i++)
+    {
+      if (sessions[i].getId() == id)
+      {
+        return &sessions[i];
+      }
+    }
+
+    return nullptr;
+  }
+
+  void addSession(const Session& session)
+  {
+    if (findSession(session.getId()) != nullptr)
+    {
+      throw std::invalid_argument("Сеанс с таким ID уже существует");
+    }
+  
+    if (sessionCount == capacity)
+    {
+      resize();
+    }
+  
+    sessions[sessionCount] = session;
+    sessionCount++;
+  }
+
+  bool hasSessionsForMovie(int movieId) const
+  {
+    for (int i = 0; i < sessionCount; i++)
+    {
+      if (sessions[i].getMovieId() == movieId)
+      {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  void removeSession(int id)
+  {
+    for (int i = 0; i < sessionCount; i++)
+    {
+      if (sessions[i].getId() == id)
+      {
+        for (int j = i; j < sessionCount - 1; j++)
+        {
+          sessions[j] = sessions[j + 1];
+        }
+
+        sessionCount--;
+
+        std::cout << "Сеанс успешно удалён.\n";
+        return;
+      }
+    }
+
+    std::cout << "Сеанс с таким ID не найден.\n";
+  }
+
+  void displaySessions() const
+  {
+    if (sessionCount == 0)
+    {
+      std::cout << "Список сеансов пуст.\n";
+      return;
+    }
+  
+    for (int i = 0; i < sessionCount; i++)
+    {
+      sessions[i].display();
+      std::cout << "-------------------------\n";
+    }
+  }
+
+  int getCapacity() const
+  {
+    return capacity;
+  }
+
+  int getSessionCount() const
+  {
+    return sessionCount;
+  }
+};
+
 void addMovie(Cinema& cinema)
 {
   int id;
@@ -333,7 +453,68 @@ void addMovie(Cinema& cinema)
   }
 }
 
-void showAdministratorMenu(Cinema& cinema)
+void addSession(Cinema& cinema, SessionManager& sessionManager)
+{
+  int movieId;
+  int sessionId;
+  std::string startTime;
+  int totalSeats;
+  
+  std::cout << "Введите ID фильма: ";
+  std::cin >> movieId;
+  
+  Movie* movie = cinema.findMovie(movieId);
+  
+  if (movie == nullptr)
+  {
+    std::cout << "Ошибка: фильм с таким ID не найден.\n";
+    return;
+  }
+  
+  std::cout << "Введите ID сеанса: ";
+  std::cin >> sessionId;
+  
+  std::cout << "Введите время начала сеанса: ";
+  std::cin >> startTime;
+  
+  std::cout << "Введите количество мест: ";
+  std::cin >> totalSeats;
+  
+  try
+  {
+    Session session(sessionId, movieId, startTime, totalSeats, totalSeats);
+    
+    sessionManager.addSession(session);
+    
+    std::cout << "Сеанс успешно добавлен.\n";
+  }
+  catch (const std::invalid_argument& error)
+  {
+    std::cout << "Ошибка: " << error.what() << '\n';
+  }
+}
+
+void removeMovie(Cinema& cinema, SessionManager& sessionManager)
+{
+  std::cout << "Введите ID фильма для удаления: ";
+  int id = inputMovieId();
+
+  if (cinema.findMovie(id) == nullptr)
+  {
+    std::cout << "Фильм с таким ID не найден.\n";
+    return;
+  }
+
+  if (sessionManager.hasSessionsForMovie(id))
+  {
+    std::cout << "Невозможно удалить фильм: для него существуют киносеансы.\n";
+    return;
+  }
+
+  cinema.removeMovie(id);
+}
+
+void showAdministratorMenu(Cinema& cinema, SessionManager& sessionManager)
 {
   int choice = -1;
 
@@ -344,6 +525,9 @@ void showAdministratorMenu(Cinema& cinema)
               << "1. Добавить фильм\n"
               << "2. Показать все фильмы\n"
               << "3. Удалить фильм\n"
+              << "4. Добавить киносеанс\n"
+              << "5. Показать все киносеансы\n"
+              << "6. Удалить киносеанс\n"
               << "0. Назад\n\n"
               << "Выберите действие: ";
 
@@ -352,7 +536,7 @@ void showAdministratorMenu(Cinema& cinema)
     switch (choice)
     {
     case 1:
-        addMovie(cinema);
+      addMovie(cinema);
       break;
 
     case 2:
@@ -360,22 +544,33 @@ void showAdministratorMenu(Cinema& cinema)
       break;
 
     case 3:
-    {
-      std::cout << "Введите ID фильма для удаления: ";
-      int id = inputMovieId();
+      removeMovie(cinema, sessionManager);
+      break;
 
-      cinema.removeMovie(id);
+    case 4:
+      addSession(cinema, sessionManager);
+      break;
+
+    case 5:
+      sessionManager.displaySessions();
+      break;
+
+    case 6:
+    {
+      std::cout << "Введите ID сеанса для удаления: ";
+      int id = inputMovieId();
+      sessionManager.removeSession(id);
       break;
     }
+
     case 0:
       std::cout << "Назад.\n";
       break;
-    
+
     default:
       std::cout << "Неверный пункт меню.\n";
       break;
     }
-    
   }
 }
 
@@ -427,7 +622,7 @@ void showUserMenu(Cinema& cinema)
   }
 }
 
-void showMainMenu(Cinema& cinema)
+void showMainMenu(Cinema& cinema, SessionManager& sessionManager)
 {
   int choice = -1;
 
@@ -445,7 +640,7 @@ void showMainMenu(Cinema& cinema)
     switch (choice)
     {
     case 1:
-      showAdministratorMenu(cinema);
+      showAdministratorMenu(cinema, sessionManager);
       break;
 
     case 2:
@@ -455,7 +650,7 @@ void showMainMenu(Cinema& cinema)
     case 0:
       std::cout << "Выход.\n";
       return;
-    
+
     default:
       std::cout << "Неверный пункт меню.\n";
       break;
@@ -466,6 +661,7 @@ void showMainMenu(Cinema& cinema)
 int main()
 {
   Cinema cinema;
+  SessionManager sessionManager;
 
-  showMainMenu(cinema);
+  showMainMenu(cinema, sessionManager);
 }
