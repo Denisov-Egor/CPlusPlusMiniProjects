@@ -1,0 +1,43 @@
+
+BasedOnStyle: LLVM
+
+# Стандарт C++
+Standard: c++20
+
+# Отступы
+IndentWidth: 2
+TabWidth: 2
+UseTab: Never
+
+# Длина строки
+ColumnLimit: 80
+
+# Фигурные скобки
+BreakBeforeBraces: Attach
+
+# Функции
+AllowShortFunctionsOnASingleLine: None
+AllowShortLambdasOnASingleLine: None
+
+# Условия и циклы
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+# Указатели и ссылки
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# Переносы строк
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+
+# Include
+SortIncludes: CaseSensitive
+
+# Пробелы
+SpaceBeforeParens: ControlStatements
+SpaceAfterCStyleCast: false
+
+# Классы
+AccessModifierOffset: -2
+EmptyLineBeforeAccessModifier: LogicalBlock
